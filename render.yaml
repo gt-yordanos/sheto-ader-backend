@@ -4,7 +4,7 @@ services:
     runtime: docker
     branch: main
     region: oregon
-    plan: 1c-2g
+    plan: free
     dockerfilePath: ./Dockerfile.health
     dockerContext: .
     healthCheckPath: /healthz
