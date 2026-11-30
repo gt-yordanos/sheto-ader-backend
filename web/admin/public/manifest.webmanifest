@@ -1,0 +1,19 @@
+{
+  "name": "Sheto Ader Admin",
+  "short_name": "Sheto Admin",
+  "description": "Mobile-first platform operations for Sheto Ader",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f6f1",
+  "theme_color": "#0f7a66",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

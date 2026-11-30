@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: sheto-ader-health
+    runtime: docker
+    branch: main
+    region: oregon
+    plan: 1c-2g
+    dockerfilePath: ./Dockerfile.health
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: GIN_MODE
+        value: release
+      - key: PORT
+        value: 10000

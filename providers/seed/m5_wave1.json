@@ -1,0 +1,18 @@
+﻿{
+  "label": "m5_seed",
+  "providers": [
+    {"code": "cbe", "name": "Commercial Bank of Ethiopia", "kind": "bank", "status": "live", "egress": "default"},
+    {"code": "telebirr", "name": "Telebirr", "kind": "wallet", "status": "live", "egress": "et", "geo_restricted": true},
+    {"code": "boa", "name": "Bank of Abyssinia", "kind": "bank", "status": "live", "egress": "default"},
+    {"code": "dashen", "name": "Dashen Bank", "kind": "bank", "status": "live", "egress": "default"},
+    {"code": "awash", "name": "Awash Bank", "kind": "bank", "status": "live", "egress": "default"}
+  ],
+  "variants": [
+    {"variant_code": "cbe.current", "status": "needs_sample", "enabled": false},
+    {"variant_code": "cbe.legacy_ft", "status": "needs_sample", "enabled": false},
+    {"variant_code": "telebirr.current", "status": "needs_sample", "enabled": false},
+    {"variant_code": "boa.current", "status": "needs_sample", "enabled": false},
+    {"variant_code": "dashen.current", "status": "needs_sample", "enabled": false},
+    {"variant_code": "awash.current", "status": "needs_sample", "enabled": false}
+  ]
+}

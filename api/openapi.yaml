@@ -1,0 +1,3236 @@
+openapi: 3.0.3
+info:
+  title: Sheto Ader API
+  version: 0.1.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /healthz:
+    get:
+      operationId: healthz
+      tags: [System]
+      responses:
+        "200":
+          description: Service is alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /readyz:
+    get:
+      operationId: readyz
+      tags: [System]
+      responses:
+        "200":
+          description: Service is ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Service is not ready
+  /v1/auth/register:
+    post:
+      operationId: register
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /v1/auth/login:
+    post:
+      operationId: login
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /v1/auth/refresh:
+    post:
+      operationId: refresh
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: Rotated tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [Auth]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+  /v1/auth/otp/request:
+    post:
+      operationId: requestOtp
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpRequest"
+      responses:
+        "200":
+          description: OTP issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+  /v1/auth/password/reset:
+    post:
+      operationId: resetPassword
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+      responses:
+        "200":
+          description: Password reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /v1/me:
+    get:
+      operationId: me
+      tags: [Identity]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/me/password/change:
+    post:
+      operationId: changePassword
+      tags: [Identity]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordChangeRequest"
+      responses:
+        "204":
+          description: Password changed
+  /v1/me/devices:
+    get:
+      operationId: listDevices
+      tags: [Identity]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Devices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DevicesResponse"
+  /v1/me/devices/{device_id}:
+    delete:
+      operationId: deleteDevice
+      tags: [Identity]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: device_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Device deleted
+  /v1/me/switch-business:
+    post:
+      operationId: switchBusiness
+      tags: [Identity]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwitchBusinessRequest"
+      responses:
+        "200":
+          description: Switched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwitchResponse"
+  /v1/businesses/{business_id}/members:
+    post:
+      operationId: addMember
+      tags: [Identity]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: business_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddMemberRequest"
+      responses:
+        "201":
+          description: Member added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/sync/push:
+    post:
+      operationId: syncPush
+      tags: [Sync]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncPushRequest"
+      responses:
+        "200":
+          description: Per-item push results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPushResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/IdempotencyInProgress"
+        "422":
+          $ref: "#/components/responses/IdempotencyMismatch"
+  /v1/sync/pull:
+    get:
+      operationId: syncPull
+      tags: [Sync]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            default: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            maximum: 500
+      responses:
+        "200":
+          description: Changes after cursor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPullResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/money-accounts:
+    get:
+      operationId: listMoneyAccounts
+      tags: [Money]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Active money accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accounts]
+                properties:
+                  accounts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/MoneyAccount"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createMoneyAccount
+      tags: [Money]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoneyAccountRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoneyAccount"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/IdempotencyInProgress"
+        "422":
+          $ref: "#/components/responses/IdempotencyMismatch"
+  /v1/money-accounts/{id}:
+    put:
+      operationId: updateMoneyAccount
+      tags: [Money]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/AccountId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoneyAccountRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoneyAccount"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/customers:
+    get:
+      operationId: listCustomers
+      tags: [Customers]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Customers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customers]
+                properties:
+                  customers:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Customer"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createCustomer
+      tags: [Customers]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/customers/{id}:
+    parameters:
+      - $ref: "#/components/parameters/CustomerId"
+    get:
+      operationId: getCustomer
+      tags: [Customers]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Customer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: updateCustomer
+      tags: [Customers]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/sales:
+    get:
+      operationId: listSales
+      tags: [Sales]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            maximum: 200
+      responses:
+        "200":
+          description: Sales page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sales]
+                properties:
+                  sales:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Sale"
+                  next_cursor:
+                    type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createSale
+      tags: [Sales]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSaleRequest"
+      responses:
+        "200":
+          description: Replayed sale
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/IdempotencyInProgress"
+        "422":
+          $ref: "#/components/responses/IdempotencyMismatch"
+  /v1/sales/{id}:
+    get:
+      operationId: getSale
+      tags: [Sales]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/SaleId"
+      responses:
+        "200":
+          description: Sale
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/sales/{id}/void:
+    post:
+      operationId: voidSale
+      tags: [Sales]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/SaleId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoidSaleRequest"
+      responses:
+        "200":
+          description: Voided sale
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/reports/day:
+    get:
+      operationId: dayReport
+      tags: [Reports]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Expected totals for the business date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DayReport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/closings:
+    post:
+      operationId: closeDay
+      tags: [Closings]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloseRequest"
+      responses:
+        "200":
+          description: Day closed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloseResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/closings/{date}/reopen:
+    post:
+      operationId: reopenDay
+      tags: [Closings]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReopenRequest"
+      responses:
+        "204":
+          description: Day reopened
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/verifications:
+    post:
+      operationId: createVerification
+      tags: [Verification]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVerificationRequest"
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/IdempotencyInProgress"
+        "422":
+          $ref: "#/components/responses/IdempotencyMismatch"
+  /v1/verifications/{id}:
+    get:
+      operationId: getVerification
+      tags: [Verification]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/VerificationId"
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/verifications/{id}/override:
+    post:
+      operationId: overrideVerification
+      tags: [Verification]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/VerificationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OverrideRequest"
+      responses:
+        "200":
+          description: Overridden verification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/credits:
+    post:
+      operationId: createCredit
+      tags: [Credit]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCreditRequest"
+      responses:
+        "201":
+          description: Credit created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Credit"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/credits/{id}/payments:
+    post:
+      operationId: payCredit
+      tags: [Credit]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CreditId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayCreditRequest"
+      responses:
+        "200":
+          description: Payment recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/credits/{id}/reverse:
+    post:
+      operationId: reverseCredit
+      tags: [Credit]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CreditId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReverseCreditRequest"
+      responses:
+        "200":
+          description: Reversal recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/credits/{id}/statement:
+    get:
+      operationId: creditStatement
+      tags: [Credit]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CreditId"
+      responses:
+        "200":
+          description: Credit statement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditStatement"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/reports/credit-aging:
+    get:
+      operationId: creditAgingReport
+      tags: [Credit, Report]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: as_of
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Credit aging report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditAgingReport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/plans:
+    get:
+      operationId: listPlans
+      tags: [Subscription]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Available plans
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/orders:
+    post:
+      operationId: createSubscriptionOrder
+      tags: [Subscription]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/orders/{id}/payment:
+    post:
+      operationId: attachSubscriptionPayment
+      tags: [Subscription]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttachPaymentRequest"
+      responses:
+        "200":
+          description: Payment attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionPaymentResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/subscription:
+    get:
+      operationId: getSubscription
+      tags: [Subscription]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current entitlement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntitlementInfo"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/subscription/downgrade:
+    post:
+      operationId: downgradeSubscription
+      tags: [Subscription]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DowngradeRequest"
+      responses:
+        "200":
+          description: Downgraded entitlement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntitlementInfo"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/v1/auth/bootstrap:
+    post:
+      operationId: adminBootstrap
+      tags: [AdminAuth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminBootstrapRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Admin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/v1/auth/login:
+    post:
+      operationId: adminLogin
+      tags: [AdminAuth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginRequest"
+      responses:
+        "200":
+          description: TOTP challenge
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLoginResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /admin/v1/auth/refresh:
+    post:
+      operationId: adminRefresh
+      tags: [AdminAuth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: Refreshed tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTokenPair"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /admin/v1/auth/logout:
+    post:
+      operationId: adminLogout
+      tags: [AdminAuth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "204":
+          description: Logged out
+  /admin/v1/auth/totp/start:
+    post:
+      operationId: adminTOTPStart
+      tags: [AdminAuth]
+      parameters:
+        - $ref: "#/components/parameters/StepUpToken"
+      responses:
+        "200":
+          description: TOTP secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TOTPStart"
+  /admin/v1/auth/totp/verify:
+    post:
+      operationId: adminTOTPVerify
+      tags: [AdminAuth]
+      parameters:
+        - $ref: "#/components/parameters/StepUpToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CodeRequest"
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTokenPair"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /admin/v1/auth/totp/login:
+    post:
+      operationId: adminTOTPLogin
+      tags: [AdminAuth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TOTPLoginRequest"
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTokenPair"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /admin/v1/auth/step-up:
+    post:
+      operationId: adminStepUp
+      tags: [AdminAuth]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StepUpRequest"
+      responses:
+        "200":
+          description: Step-up token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StepUpResult"
+  /admin/v1/auth/sessions:
+    get:
+      operationId: adminSessions
+      tags: [AdminAuth]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/auth/sessions/{id}:
+    delete:
+      operationId: adminRevokeSession
+      tags: [AdminAuth]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "204":
+          description: Revoked
+  /admin/v1/me:
+    get:
+      operationId: adminMe
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Admin"
+  /admin/v1/dashboard:
+    get:
+      operationId: adminDashboard
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Dashboard metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+  /admin/v1/businesses:
+    get:
+      operationId: adminBusinesses
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Businesses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/businesses/{id}:
+    get:
+      operationId: adminBusinessDetail
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/AdminId"
+      responses:
+        "200":
+          description: Business detail
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/v1/businesses/{id}/suspend:
+    post:
+      operationId: adminSuspendBusiness
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/AdminId"
+        - $ref: "#/components/parameters/StepUpToken"
+      responses:
+        "204":
+          description: Suspended
+  /admin/v1/businesses/{id}/activate:
+    post:
+      operationId: adminActivateBusiness
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/AdminId"
+      responses:
+        "204":
+          description: Activated
+  /admin/v1/subscriptions:
+    get:
+      operationId: adminSubscriptions
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+        - name: plan
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Subscriptions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/subscriptions/grant:
+    post:
+      operationId: adminGrantSubscription
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/StepUpToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGrantRequest"
+      responses:
+        "201":
+          description: Granted
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/v1/payments:
+    get:
+      operationId: adminPayments
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Payment review queue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/payments/{id}/approve:
+    post:
+      operationId: adminApprovePayment
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PaymentId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewRequest"
+      responses:
+        "204":
+          description: Approved
+  /admin/v1/payments/{id}/reject:
+    post:
+      operationId: adminRejectPayment
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PaymentId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewRequest"
+      responses:
+        "204":
+          description: Rejected
+  /admin/v1/plans:
+    get:
+      operationId: adminPlans
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Plans
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/prices:
+    get:
+      operationId: adminPrices
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Prices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+    post:
+      operationId: adminCreatePrice
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/StepUpToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriceRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/v1/prices/history:
+    get:
+      operationId: adminPriceHistory
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Price history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/providers:
+    get:
+      operationId: adminProviders
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Providers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/providers/code/{code}/variants:
+    get:
+      operationId: adminProviderVariants
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ProviderCode"
+      responses:
+        "200":
+          description: Variants
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/providers/variants/{variant}:
+    get:
+      operationId: adminProviderVariant
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/VariantCode"
+      responses:
+        "200":
+          description: Variant detail
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/v1/providers/variants/{variant}/fixtures:
+    get:
+      operationId: adminProviderFixtures
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/VariantCode"
+      responses:
+        "200":
+          description: Fixtures
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+    post:
+      operationId: adminCreateProviderFixture
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/VariantCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FixtureRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/v1/providers/variants/{variant}/test:
+    post:
+      operationId: adminProviderTest
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/VariantCode"
+      responses:
+        "200":
+          description: Fixture test result
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/v1/providers/variants/{variant}/publish:
+    post:
+      operationId: adminPublishVariant
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/VariantCode"
+        - $ref: "#/components/parameters/StepUpToken"
+      responses:
+        "200":
+          description: Published
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/v1/providers/variants/{variant}/rollback:
+    post:
+      operationId: adminRollbackVariant
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/VariantCode"
+        - $ref: "#/components/parameters/StepUpToken"
+      responses:
+        "200":
+          description: Rolled back
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/v1/providers/variants/{variant}/kill-switch:
+    post:
+      operationId: adminKillSwitch
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/VariantCode"
+      responses:
+        "200":
+          description: Variant disabled
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/v1/secrets:
+    get:
+      operationId: adminSecrets
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Secret names
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/secrets/{provider}/{name}:
+    put:
+      operationId: adminPutSecret
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ProviderCode"
+        - $ref: "#/components/parameters/SecretName"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecretRequest"
+      responses:
+        "204":
+          description: Stored
+  /admin/v1/platform-accounts:
+    get:
+      operationId: adminPlatformAccounts
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+    post:
+      operationId: adminCreatePlatformAccount
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformAccountRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/v1/platform-accounts/{id}:
+    patch:
+      operationId: adminUpdatePlatformAccount
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/AdminId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformAccountRequest"
+      responses:
+        "204":
+          description: Updated
+    delete:
+      operationId: adminDeletePlatformAccount
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/AdminId"
+      responses:
+        "204":
+          description: Deleted
+  /admin/v1/security-events:
+    get:
+      operationId: adminSecurityEvents
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Security events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/audit:
+    get:
+      operationId: adminAudit
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: entity
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Audit entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/ops/settings:
+    get:
+      operationId: adminOpsSettings
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/ops/settings/{key}:
+    put:
+      operationId: adminPutOpsSetting
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/SettingKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingRequest"
+      responses:
+        "204":
+          description: Saved
+  /admin/v1/ops/admins:
+    get:
+      operationId: adminListAdmins
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Admins
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+    post:
+      operationId: adminCreateAdmin
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminBootstrapRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Admin"
+  /admin/v1/ops/admins/{id}:
+    patch:
+      operationId: adminUpdateAdmin
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/AdminId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateRequest"
+      responses:
+        "204":
+          description: Updated
+  /admin/v1/support/receipts:
+    get:
+      operationId: adminReceiptLookup
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: provider
+          in: query
+          schema:
+            type: string
+        - name: ref
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Receipt claims
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericList"
+  /admin/v1/health:
+    get:
+      operationId: adminHealth
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+    AccountId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CustomerId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SaleId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    VerificationId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CreditId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OrderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AdminId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SessionId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PaymentId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ProviderCode:
+      name: provider
+      in: path
+      required: true
+      schema:
+        type: string
+    SecretName:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+    SettingKey:
+      name: key
+      in: path
+      required: true
+      schema:
+        type: string
+    VariantCode:
+      name: variant
+      in: path
+      required: true
+      schema:
+        type: string
+    StepUpToken:
+      name: X-Step-Up-Token
+      in: header
+      required: false
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    TooManyRequests:
+      description: Too many requests
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    IdempotencyInProgress:
+      description: Idempotency key is already in progress
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    IdempotencyMismatch:
+      description: Idempotency key was used with a different request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, version, time]
+      properties:
+        status:
+          type: string
+        version:
+          type: string
+        time:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+            request_id:
+              type: string
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        code:
+          type: string
+    TokenPair:
+      type: object
+      required: [access_token, refresh_token, token_type, expires_in]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+        expires_in:
+          type: integer
+    User:
+      type: object
+      required: [id, phone, name, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        phone:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+    Membership:
+      type: object
+      required: [business_id, business_name, role, status]
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        business_name:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+    AuthResponse:
+      type: object
+      required: [tokens, user, business_id, role, businesses]
+      properties:
+        tokens:
+          $ref: "#/components/schemas/TokenPair"
+        user:
+          $ref: "#/components/schemas/User"
+        business_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        businesses:
+          type: array
+          items:
+            $ref: "#/components/schemas/Membership"
+    MeResponse:
+      type: object
+      required: [user, businesses, business_id, role, plan, state, seats_used]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        businesses:
+          type: array
+          items:
+            $ref: "#/components/schemas/Membership"
+        business_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        plan:
+          type: string
+        max_users:
+          type: integer
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        state:
+          type: string
+          enum: [active, grace, read_only]
+        seats_used:
+          type: integer
+    Device:
+      type: object
+      required: [id, platform, app_version, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          type: string
+        app_version:
+          type: string
+        status:
+          type: string
+        last_seen_at:
+          type: string
+          format: date-time
+    DevicesResponse:
+      type: object
+      required: [devices]
+      properties:
+        devices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Device"
+    SwitchResponse:
+      type: object
+      required: [tokens, business_id, role]
+      properties:
+        tokens:
+          $ref: "#/components/schemas/TokenPair"
+        business_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+    RegisterRequest:
+      type: object
+      required: [phone, password, name, business_name, business_type]
+      properties:
+        phone:
+          type: string
+        password:
+          type: string
+        name:
+          type: string
+        business_name:
+          type: string
+        business_type:
+          type: string
+        device_id:
+          type: string
+        platform:
+          type: string
+        app_version:
+          type: string
+    LoginRequest:
+      type: object
+      required: [phone, password]
+      properties:
+        phone:
+          type: string
+        password:
+          type: string
+        device_id:
+          type: string
+        platform:
+          type: string
+        app_version:
+          type: string
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+    OtpRequest:
+      type: object
+      required: [phone, purpose]
+      properties:
+        phone:
+          type: string
+        purpose:
+          type: string
+          enum: [reset]
+    PasswordResetRequest:
+      type: object
+      required: [phone, code, new_password]
+      properties:
+        phone:
+          type: string
+        code:
+          type: string
+        new_password:
+          type: string
+    PasswordChangeRequest:
+      type: object
+      required: [old_password, new_password]
+      properties:
+        old_password:
+          type: string
+        new_password:
+          type: string
+    SwitchBusinessRequest:
+      type: object
+      required: [business_id]
+      properties:
+        business_id:
+          type: string
+          format: uuid
+    AddMemberRequest:
+      type: object
+      required: [phone, role]
+      properties:
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [owner, manager, cashier]
+    SyncPushItem:
+      type: object
+      required: [id, entity, entity_id, op, payload]
+      properties:
+        id:
+          type: string
+          format: uuid
+        entity:
+          type: string
+        entity_id:
+          type: string
+          format: uuid
+        op:
+          type: string
+          enum: [create, update, delete]
+        payload:
+          type: object
+    SyncPushRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncPushItem"
+    SyncItemResult:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [applied, duplicate, conflict, rejected]
+        seq:
+          type: integer
+          format: int64
+        message:
+          type: string
+    SyncPushResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncItemResult"
+    Change:
+      type: object
+      required: [seq, business_id, entity, entity_id, op, at]
+      properties:
+        seq:
+          type: integer
+          format: int64
+        business_id:
+          type: string
+          format: uuid
+        entity:
+          type: string
+        entity_id:
+          type: string
+          format: uuid
+        op:
+          type: string
+        at:
+          type: string
+          format: date-time
+    SyncPullResponse:
+      type: object
+      required: [changes, next_cursor]
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Change"
+        next_cursor:
+          type: integer
+          format: int64
+    MoneyAccountRequest:
+      type: object
+      required: [kind, label]
+      properties:
+        kind:
+          type: string
+          enum: [cash, bank, wallet, credit, external]
+        provider_code:
+          type: string
+          nullable: true
+        label:
+          type: string
+        holder_name:
+          type: string
+          nullable: true
+        acct_last4:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+    MoneyAccount:
+      allOf:
+        - $ref: "#/components/schemas/MoneyAccountRequest"
+        - type: object
+          required: [id, business_id, active, created_at]
+          properties:
+            id:
+              type: string
+              format: uuid
+            business_id:
+              type: string
+              format: uuid
+            active:
+              type: boolean
+            created_at:
+              type: string
+              format: date-time
+    CustomerRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+    Customer:
+      allOf:
+        - $ref: "#/components/schemas/CustomerRequest"
+        - type: object
+          required: [id, business_id, created_at]
+          properties:
+            id:
+              type: string
+              format: uuid
+            business_id:
+              type: string
+              format: uuid
+            created_at:
+              type: string
+              format: date-time
+    PaymentRequest:
+      type: object
+      required: [method, amount_santim]
+      properties:
+        method:
+          type: string
+          enum: [cash, bank, credit]
+        money_account_id:
+          type: string
+          format: uuid
+          nullable: true
+        amount_santim:
+          type: integer
+          format: int64
+    CreateSaleRequest:
+      type: object
+      required: [total_santim, payments]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        total_santim:
+          type: integer
+          format: int64
+        note:
+          type: string
+          nullable: true
+        late_entry:
+          type: boolean
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentRequest"
+    SalePayment:
+      type: object
+      required: [id, sale_id, method, amount_santim, verification_state]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sale_id:
+          type: string
+          format: uuid
+        method:
+          type: string
+        money_account_id:
+          type: string
+          format: uuid
+          nullable: true
+        amount_santim:
+          type: integer
+          format: int64
+        verification_state:
+          type: string
+    Sale:
+      type: object
+      required: [id, business_id, user_id, business_date, occurred_at, total_santim, created_at, payments]
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        business_date:
+          type: string
+          format: date
+        occurred_at:
+          type: string
+          format: date-time
+        total_santim:
+          type: integer
+          format: int64
+        note:
+          type: string
+          nullable: true
+        late_entry:
+          type: boolean
+        voided_at:
+          type: string
+          format: date-time
+          nullable: true
+        void_reason:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/SalePayment"
+    VoidSaleRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+    ExpectedTotals:
+      type: object
+      required:
+        - cash_in_santim
+        - cash_out_santim
+        - cash_net_santim
+        - bank_in_santim
+        - bank_out_santim
+        - wallet_in_santim
+        - wallet_out_santim
+        - credit_in_santim
+        - credit_out_santim
+        - external_in_santim
+        - external_out_santim
+      properties:
+        cash_in_santim:
+          type: integer
+          format: int64
+        cash_out_santim:
+          type: integer
+          format: int64
+        cash_net_santim:
+          type: integer
+          format: int64
+        bank_in_santim:
+          type: integer
+          format: int64
+        bank_out_santim:
+          type: integer
+          format: int64
+        wallet_in_santim:
+          type: integer
+          format: int64
+        wallet_out_santim:
+          type: integer
+          format: int64
+        credit_in_santim:
+          type: integer
+          format: int64
+        credit_out_santim:
+          type: integer
+          format: int64
+        external_in_santim:
+          type: integer
+          format: int64
+        external_out_santim:
+          type: integer
+          format: int64
+    UnverifiedPayment:
+      type: object
+      required: [payment_id, sale_id, amount_santim, verification_state]
+      properties:
+        payment_id:
+          type: string
+          format: uuid
+        sale_id:
+          type: string
+          format: uuid
+        money_account_id:
+          type: string
+          format: uuid
+          nullable: true
+        amount_santim:
+          type: integer
+          format: int64
+        verification_state:
+          type: string
+    DayReport:
+      type: object
+      required: [date, expected, unverified_payments]
+      properties:
+        date:
+          type: string
+          format: date
+        expected:
+          $ref: "#/components/schemas/ExpectedTotals"
+        unverified_payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnverifiedPayment"
+    CloseRequest:
+      type: object
+      required: [counted_cash_santim, opening_float_santim]
+      properties:
+        counted_cash_santim:
+          type: integer
+          format: int64
+        opening_float_santim:
+          type: integer
+          format: int64
+    CloseResponse:
+      type: object
+      required: [business_id, business_date, expected, counted_cash_santim, variance_santim, opening_float_santim, closed_at]
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        business_date:
+          type: string
+          format: date
+        expected:
+          $ref: "#/components/schemas/ExpectedTotals"
+        counted_cash_santim:
+          type: integer
+          format: int64
+        variance_santim:
+          type: integer
+          format: int64
+        opening_float_santim:
+          type: integer
+          format: int64
+        closed_at:
+          type: string
+          format: date-time
+    ReopenRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+    CreateVerificationRequest:
+      type: object
+      required: [client_id, context, source]
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        context:
+          type: string
+          enum: [sale, credit_payment, subscription]
+        source:
+          type: string
+          enum: [qr, ocr, link, manual]
+        text:
+          type: string
+        hint:
+          type: string
+        extra:
+          type: object
+          additionalProperties:
+            type: string
+        image_hash:
+          type: string
+        expected_amount_santim:
+          type: integer
+          format: int64
+        currency:
+          type: string
+    OverrideRequest:
+      type: object
+      required: [kind, reason]
+      properties:
+        kind:
+          type: string
+          enum: [weak_receiver, stale]
+        reason:
+          type: string
+    VerificationResponse:
+      type: object
+      required: [id, client_id, context, source, outcome, checks, created_at]
+      properties:
+        id:
+          type: string
+        client_id:
+          type: string
+        context:
+          type: string
+        source:
+          type: string
+        provider:
+          type: string
+        variant:
+          type: string
+        outcome:
+          type: string
+        primary_reason:
+          type: string
+        receiver_match:
+          type: string
+          enum: [strong, weak, none, n/a]
+        checks:
+          type: object
+        amount_santim:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        payer_name:
+          type: string
+        payer_acct_masked:
+          type: string
+        receiver_name:
+          type: string
+        receiver_acct_masked:
+          type: string
+        receipt_time:
+          type: string
+          format: date-time
+        time_precision:
+          type: string
+        config_version:
+          type: integer
+          format: int64
+        raw_min:
+          type: object
+        needs_input:
+          type: array
+          items:
+            type: string
+        message:
+          type: string
+        override_kind:
+          type: string
+        override_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    CreateCreditRequest:
+      type: object
+      required: [customer_id, principal_santim, issued_on]
+      properties:
+        id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        principal_santim:
+          type: integer
+          format: int64
+        issued_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+          nullable: true
+    Credit:
+      type: object
+      required: [id, business_id, customer_id, principal_santim, balance_santim, issued_on, status, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        sale_id:
+          type: string
+          format: uuid
+          nullable: true
+        principal_santim:
+          type: integer
+          format: int64
+        balance_santim:
+          type: integer
+          format: int64
+        issued_on:
+          type: string
+          format: date-time
+        due_on:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    PayCreditRequest:
+      type: object
+      required: [method, amount_santim]
+      properties:
+        id:
+          type: string
+          format: uuid
+        method:
+          type: string
+        money_account_id:
+          type: string
+          format: uuid
+          nullable: true
+        amount_santim:
+          type: integer
+          format: int64
+        occurred_at:
+          type: string
+          format: date-time
+          nullable: true
+        verification_id:
+          type: string
+          format: uuid
+          nullable: true
+    ReverseCreditRequest:
+      type: object
+      required: [entry_id]
+      properties:
+        id:
+          type: string
+          format: uuid
+        entry_id:
+          type: string
+          format: uuid
+        amount_santim:
+          type: integer
+          format: int64
+          nullable: true
+        occurred_at:
+          type: string
+          format: date-time
+          nullable: true
+    CreditEntry:
+      type: object
+      required: [id, credit_id, business_id, kind, amount_santim, balance_after_santim, by_user, occurred_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        credit_id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        amount_santim:
+          type: integer
+          format: int64
+        balance_after_santim:
+          type: integer
+          format: int64
+        method:
+          type: string
+          nullable: true
+        money_account_id:
+          type: string
+          format: uuid
+          nullable: true
+        verification_id:
+          type: string
+          format: uuid
+          nullable: true
+        reverses_entry_id:
+          type: string
+          format: uuid
+          nullable: true
+        by_user:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    CreditStatement:
+      type: object
+      required: [credit, entries]
+      properties:
+        credit:
+          $ref: "#/components/schemas/Credit"
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreditEntry"
+    AgingBucket:
+      type: object
+      required: [bucket, credit_count, balance_santim]
+      properties:
+        bucket:
+          type: string
+        credit_count:
+          type: integer
+          format: int64
+        balance_santim:
+          type: integer
+          format: int64
+    CreditAgingReport:
+      type: object
+      required: [buckets, total_balance_santim]
+      properties:
+        buckets:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgingBucket"
+        total_balance_santim:
+          type: integer
+          format: int64
+    Price:
+      type: object
+      required: [months, amount_santim]
+      properties:
+        months:
+          type: integer
+        amount_santim:
+          type: integer
+          format: int64
+    Plan:
+      type: object
+      required: [code, name, sort, active, prices]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        max_users:
+          type: integer
+          nullable: true
+        sort:
+          type: integer
+        active:
+          type: boolean
+        prices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Price"
+    PlanListResponse:
+      type: object
+      required: [plans]
+      properties:
+        plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/Plan"
+    CreateOrderRequest:
+      type: object
+      required: [plan_code, months]
+      properties:
+        plan_code:
+          type: string
+        months:
+          type: integer
+          enum: [1, 3, 6, 12]
+    Order:
+      type: object
+      required: [id, business_id, plan_code, months, amount_santim, status, expires_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+        plan_code:
+          type: string
+        months:
+          type: integer
+        amount_santim:
+          type: integer
+          format: int64
+        status:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    AttachPaymentRequest:
+      type: object
+      required: [verification_id]
+      properties:
+        verification_id:
+          type: string
+          format: uuid
+        screenshot_key:
+          type: string
+    EntitlementInfo:
+      type: object
+      required: [plan, state, seats_used]
+      properties:
+        plan:
+          type: string
+        max_users:
+          type: integer
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        state:
+          type: string
+          enum: [active, grace, read_only]
+        seats_used:
+          type: integer
+    SubscriptionPaymentResult:
+      type: object
+      required: [status, order_id]
+      properties:
+        status:
+          type: string
+        order_id:
+          type: string
+          format: uuid
+        subscription:
+          $ref: "#/components/schemas/EntitlementInfo"
+    DowngradeRequest:
+      type: object
+      required: [plan_code]
+      properties:
+        plan_code:
+          type: string
+    GenericList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        next_cursor:
+          type: string
+    Admin:
+      type: object
+      required: [id, phone, name, role, status, totp_enabled]
+      properties:
+        id:
+          type: string
+          format: uuid
+        phone:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [super_admin, finance, support]
+        status:
+          type: string
+        totp_enabled:
+          type: boolean
+    AdminBootstrapRequest:
+      type: object
+      required: [phone, name, password]
+      properties:
+        phone:
+          type: string
+        name:
+          type: string
+        password:
+          type: string
+          format: password
+        role:
+          type: string
+          enum: [super_admin, finance, support]
+    AdminUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+          enum: [super_admin, finance, support]
+        status:
+          type: string
+          enum: [active, disabled]
+    AdminLoginRequest:
+      type: object
+      required: [phone, password]
+      properties:
+        phone:
+          type: string
+        password:
+          type: string
+          format: password
+    AdminLoginResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [totp_setup_required, totp_required]
+        setup_token:
+          type: string
+        challenge_token:
+          type: string
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+    CodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+    TOTPLoginRequest:
+      type: object
+      required: [challenge_token, code]
+      properties:
+        challenge_token:
+          type: string
+        code:
+          type: string
+    TOTPStart:
+      type: object
+      required: [secret, uri, period, digits]
+      properties:
+        secret:
+          type: string
+        uri:
+          type: string
+        period:
+          type: integer
+        digits:
+          type: integer
+    StepUpRequest:
+      type: object
+      required: [password, code]
+      properties:
+        password:
+          type: string
+          format: password
+        code:
+          type: string
+    StepUpResult:
+      type: object
+      required: [step_up_token, expires_in]
+      properties:
+        step_up_token:
+          type: string
+        expires_in:
+          type: integer
+    AdminTokenPair:
+      type: object
+      required: [access_token, refresh_token, token_type, admin_id, role, expires_at, refresh_expires_at]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+        admin_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        refresh_expires_at:
+          type: string
+          format: date-time
+    Dashboard:
+      type: object
+      required: [active_businesses, expiring_businesses, expired_businesses, signups_7_days, revenue_30_days_santim, verification_24_hours, verification_success_rate, degraded_variants, open_security_events]
+      properties:
+        active_businesses:
+          type: integer
+          format: int64
+        expiring_businesses:
+          type: integer
+          format: int64
+        expired_businesses:
+          type: integer
+          format: int64
+        signups_7_days:
+          type: integer
+          format: int64
+        revenue_30_days_santim:
+          type: integer
+          format: int64
+        verification_24_hours:
+          type: integer
+          format: int64
+        verification_success_rate:
+          type: number
+        degraded_variants:
+          type: integer
+          format: int64
+        open_security_events:
+          type: integer
+          format: int64
+    AdminGrantRequest:
+      type: object
+      required: [business_id, plan_code, months]
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        plan_code:
+          type: string
+        months:
+          type: integer
+          enum: [1, 3, 6, 12]
+        reason:
+          type: string
+    ReviewRequest:
+      type: object
+      properties:
+        note:
+          type: string
+    PriceRequest:
+      type: object
+      required: [plan_code, months, amount_santim, reason]
+      properties:
+        plan_code:
+          type: string
+        months:
+          type: integer
+          enum: [1, 3, 6, 12]
+        amount_santim:
+          type: integer
+          format: int64
+        effective_from:
+          type: string
+          format: date-time
+        reason:
+          type: string
+    FixtureRequest:
+      type: object
+      required: [label, input, expected]
+      properties:
+        label:
+          type: string
+        input:
+          type: object
+          additionalProperties: true
+        response_body:
+          type: string
+          format: byte
+        response_status:
+          type: integer
+        response_headers:
+          type: object
+          additionalProperties: true
+        expected:
+          type: object
+          additionalProperties: true
+        is_old_receipt:
+          type: boolean
+    SecretRequest:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: string
+          format: password
+    PlatformAccountRequest:
+      type: object
+      required: [kind, provider_code, label, holder_name]
+      properties:
+        kind:
+          type: string
+          enum: [bank, wallet]
+        provider_code:
+          type: string
+        label:
+          type: string
+        holder_name:
+          type: string
+        acct_number:
+          type: string
+        phone:
+          type: string
+        active:
+          type: boolean
+    SettingRequest:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: object
+          additionalProperties: true

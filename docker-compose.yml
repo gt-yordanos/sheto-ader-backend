@@ -1,0 +1,139 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sheto
+      POSTGRES_PASSWORD: sheto
+      POSTGRES_DB: sheto
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sheto -d sheto"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    command: ["up"]
+
+  api:
+    build:
+      context: .
+      target: dev-api
+    env_file: .env
+    environment:
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-120}
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - .:/src
+      - go_cache:/go/pkg/mod
+    command: ["go", "run", "./cmd/api"]
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./cmd
+          target: /src/cmd
+        - action: sync+restart
+          path: ./internal
+          target: /src/internal
+
+  worker:
+    build:
+      context: .
+      target: dev-api
+    env_file: .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - .:/src
+      - go_cache:/go/pkg/mod
+    command: ["go", "run", "./cmd/worker"]
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./cmd
+          target: /src/cmd
+        - action: sync+restart
+          path: ./internal
+          target: /src/internal
+
+  admin-web:
+    build:
+      context: ./web/admin
+      target: dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./web/admin:/app
+      - admin_node_modules:/app/node_modules
+
+  test:
+    build:
+      context: .
+      target: test
+    env_file: .env
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - .:/src
+      - go_cache:/go/pkg/mod
+    command: ["go", "test", "-p", "1", "./..."]
+
+  lint:
+    image: golangci/golangci-lint:latest
+    working_dir: /src
+    profiles: ["tools"]
+    volumes:
+      - .:/src
+      - go_cache:/go/pkg/mod
+    command: ["golangci-lint", "run", "./..."]
+
+  vuln:
+    image: golang:1-alpine
+    working_dir: /src
+    profiles: ["tools"]
+    volumes:
+      - .:/src
+      - go_cache:/go/pkg/mod
+    command: ["sh", "-c", "go install golang.org/x/vuln/cmd/govulncheck@latest && govulncheck ./..."]
+
+  k6:
+    image: grafana/k6:latest
+    profiles: ["tools"]
+    working_dir: /scripts
+    command: ["run", "smoke.js"]
+    depends_on:
+      api:
+        condition: service_started
+    volumes:
+      - ./tests/k6:/scripts
+
+  tools:
+    build:
+      context: ./tools
+    profiles: ["tools"]
+    volumes:
+      - .:/work
+
+volumes:
+  postgres_data:
+  go_cache:
+  admin_node_modules:

@@ -1,0 +1,10 @@
+.git
+.env
+secrets
+var
+coverage
+*.out
+node_modules
+dist
+bin
+.DS_Store
